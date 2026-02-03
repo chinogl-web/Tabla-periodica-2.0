@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tabla Periódica Quantum Edition</title>
+<style>
+  :root {
+    --bg: #030712;
+    --metal: #3b82f6;      
+    --nonmetal: #eab308;   
+    --metalloid: #d946ef;  
+    --glass: rgba(255, 255, 255, 0.03);
+    --border: rgba(255, 255, 255, 0.1);
+  }
+
+  body { 
+    margin: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; 
+    background: var(--bg); color: #f8fafc;
+    display: flex; flex-direction: column; align-items: center; padding: 20px;
+    min-height: 100vh;
+  }
+
+  h1 {
+    font-weight: 200; letter-spacing: 6px; text-transform: uppercase;
+    background: linear-gradient(to right, #60a5fa, #d946ef);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin: 10px 0;
+  }
+
+  /* Leyenda */
+  .legend {
+    display: flex; gap: 20px; margin-bottom: 25px;
+    background: rgba(255,255,255,0.05); padding: 12px 30px; 
+    border-radius: 50px; border: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+  }
+  .leg-item { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; font-weight: 500; }
+  .dot { width: 14px; height: 14px; border-radius: 4px; box-shadow: 0 0 10px currentColor; }
+
+  /* Grid de la Tabla */
+  .table-container { 
+    width: 100%; max-width: 1400px; overflow-x: auto; 
+    padding: 20px; border-radius: 20px;
+  }
+
+  .grid { 
+    display: grid; 
+    grid-template-columns: repeat(18, 1fr); 
+    grid-template-rows: repeat(10, 1fr);
+    gap: 5px; min-width: 1200px;
+  }
+
+  .el { 
+    background: var(--glass); border: 1px solid var(--border);
+    border-radius: 6px; padding: 10px 2px; text-align: center; 
+    cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    backdrop-filter: blur(8px); position: relative;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+
+  .el:hover { 
+    transform: scale(1.25) translateY(-10px); z-index: 100;
+    border-color: #fff; box-shadow: 0 15px 30px rgba(0,0,0,0.5), 0 0 20px rgba(255,255,255,0.1);
+  }
+
+  .sym { font-size: 1.3rem; font-weight: 800; display: block; margin: 2px 0; }
+  .num { font-size: 0.7rem; position: absolute; top: 5px; left: 6px; opacity: 0.6; font-family: monospace; }
+  .name { font-size: 0.55rem; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; overflow: hidden; }
+
+  /* Colores por Categoría */
+  .metal { border-bottom: 3px solid var(--metal); color: #bfdbfe; }
+  .non-metal { border-bottom: 3px solid var(--nonmetal); color: #fef08a; }
+  .metalloid { border-bottom: 3px solid var(--metalloid); color: #f5d0fe; }
+
+  /* Espaciado para Tierras Raras */
+  .spacer { grid-row: 8; height: 30px; }
+
+  /* Modal */
+  .modal { 
+    position: fixed; inset: 0; background: rgba(0,0,0,0.8); 
+    display: none; justify-content: center; align-items: center; z-index: 1000;
+    backdrop-filter: blur(15px); animation: fadeIn 0.3s ease;
+  }
+  
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .box { 
+    background: #0f172a; padding: 40px; border-radius: 30px;
+    border: 1px solid var(--border); width: 90%; max-width: 400px;
+    text-align: center; box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+  }
+
+  .box h2 { font-size: 2.5rem; margin: 5px 0; }
+  .box .symbol-big { font-size: 5rem; font-weight: 900; line-height: 1; margin: 20px 0; }
+  
+  .data-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 25px; }
+  .data-item { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 15px; }
+  .data-item span { display: block; font-size: 0.7rem; opacity: 0.5; text-transform: uppercase; margin-bottom: 5px; }
+
+  .close-btn { 
+    background: #ef4444; color: white; border: none; padding: 12px 40px; 
+    border-radius: 50px; margin-top: 30px; cursor: pointer; font-weight: bold;
+    transition: 0.2s;
+  }
+  .close-btn:hover { background: #dc2626; transform: scale(1.05); }
+
+</style>
+</head>
+<body>
+
+<h1>Periodic Table Quantum</h1>
+
+<div class="legend">
+  <div class="leg-item"><span class="dot" style="background:var(--metal); color:var(--metal)"></span> Metales</div>
+  <div class="leg-item"><span class="dot" style="background:var(--metalloid); color:var(--metalloid)"></span> Metaloides</div>
+  <div class="leg-item"><span class="dot" style="background:var(--nonmetal); color:var(--nonmetal)"></span> No Metales</div>
+</div>
+
+<div class="table-container">
+  <div class="grid" id="tabla">
+    <div class="spacer" style="grid-column: 1 / span 18;"></div>
+  </div>
+</div>
+
+<div class="modal" id="modal" onclick="if(event.target === this) cerrar()">
+  <div class="box" id="modal-content"></div>
+</div>
+
+<script>
+const elementos = [
+  // Fila 1
+  {n:1, s:"H", nm:"Hidrógeno", x:1, y:1}, {n:2, s:"He", nm:"Helio", x:18, y:1},
+  // Fila 2
+  {n:3, s:"Li", nm:"Litio", x:1, y:2}, {n:4, s:"Be", nm:"Berilio", x:2, y:2},
+  {n:5, s:"B", nm:"Boro", x:13, y:2}, {n:6, s:"C", nm:"Carbono", x:14, y:2},
+  {n:7, s:"N", nm:"Nitrógeno", x:15, y:2}, {n:8, s:"O", nm:"Oxígeno", x:16, y:2},
+  {n:9, s:"F", nm:"Flúor", x:17, y:2}, {n:10, s:"Ne", nm:"Neón", x:18, y:2},
+  // Fila 3
+  {n:11, s:"Na", nm:"Sodio", x:1, y:3}, {n:12, s:"Mg", nm:"Magnesio", x:2, y:3},
+  {n:13, s:"Al", nm:"Aluminio", x:13, y:3}, {n:14, s:"Si", nm:"Silicio", x:14, y:3},
+  {n:15, s:"P", nm:"Fósforo", x:15, y:3}, {n:16, s:"S", nm:"Azufre", x:16, y:3},
+  {n:17, s:"Cl", nm:"Cloro", x:17, y:3}, {n:18, s:"Ar", nm:"Argón", x:18, y:3},
+  // Fila 4
+  {n:19, s:"K", nm:"Potasio", x:1, y:4}, {n:20, s:"Ca", nm:"Calcio", x:2, y:4},
+  {n:21, s:"Sc", nm:"Escandio", x:3, y:4}, {n:22, s:"Ti", nm:"Titanio", x:4, y:4},
+  {n:23, s:"V", nm:"Vanadio", x:5, y:4}, {n:24, s:"Cr", nm:"Cromo", x:6, y:4},
+  {n:25, s:"Mn", nm:"Manganeso", x:7, y:4}, {n:26, s:"Fe", nm:"Hierro", x:8, y:4},
+  {n:27, s:"Co", nm:"Cobalto", x:9, y:4}, {n:28, s:"Ni", nm:"Níquel", x:10, y:4},
+  {n:29, s:"Cu", nm:"Cobre", x:11, y:4}, {n:30, s:"Zn", nm:"Zinc", x:12, y:4},
+  {n:31, s:"Ga", nm:"Galio", x:13, y:4}, {n:32, s:"Ge", nm:"Germanio", x:14, y:4},
+  {n:33, s:"As", nm:"Arsénico", x:15, y:4}, {n:34, s:"Se", nm:"Selenio", x:16, y:4},
+  {n:35, s:"Br", nm:"Bromo", x:17, y:4}, {n:36, s:"Kr", nm:"Kriptón", x:18, y:4},
+  // Fila 5
+  {n:37, s:"Rb", nm:"Rubidio", x:1, y:5}, {n:38, s:"Sr", nm:"Estroncio", x:2, y:5},
+  {n:39, s:"Y", nm:"Itrio", x:3, y:5}, {n:40, s:"Zr", nm:"Zirconio", x:4, y:5},
+  {n:41, s:"Nb", nm:"Niobio", x:5, y:5}, {n:42, s:"Mo", nm:"Molibdeno", x:6, y:5},
+  {n:43, s:"Tc", nm:"Tecnecio", x:7, y:5}, {n:44, s:"Ru", nm:"Rutenio", x:8, y:5},
+  {n:45, s:"Rh", nm:"Rodio", x:9, y:5}, {n:46, s:"Pd", nm:"Paladio", x:10, y:5},
+  {n:47, s:"Ag", nm:"Plata", x:11, y:5}, {n:48, s:"Cd", nm:"Cadmio", x:12, y:5},
+  {n:49, s:"In", nm:"Indio", x:13, y:5}, {n:50, s:"Sn", nm:"Estaño", x:14, y:5},
+  {n:51, s:"Sb", nm:"Antimonio", x:15, y:5}, {n:52, s:"Te", nm:"Telurio", x:16, y:5},
+  {n:53, s:"I", nm:"Yodo", x:17, y:5}, {n:54, s:"Xe", nm:"Xenón", x:18, y:5},
+  // Fila 6 y Lantánidos
+  {n:55, s:"Cs", nm:"Cesio", x:1, y:6}, {n:56, s:"Ba", nm:"Bario", x:2, y:6},
+  {n:57, s:"La", nm:"Lantano", x:4, y:9}, {n:58, s:"Ce", nm:"Cerio", x:5, y:9},
+  {n:59, s:"Pr", nm:"Praseodimio", x:6, y:9}, {n:60, s:"Nd", nm:"Neodimio", x:7, y:9},
+  {n:61, s:"Pm", nm:"Prometio", x:8, y:9}, {n:62, s:"Sm", nm:"Samario", x:9, y:9},
+  {n:63, s:"Eu", nm:"Europio", x:10, y:9}, {n:64, s:"Gd", nm:"Gadolinio", x:11, y:9},
+  {n:65, s:"Tb", nm:"Terbio", x:12, y:9}, {n:66, s:"Dy", nm:"Disprosio", x:13, y:9},
+  {n:67, s:"Ho", nm:"Holmio", x:14, y:9}, {n:68, s:"Er", nm:"Erbio", x:15, y:9},
+  {n:69, s:"Tm", nm:"Tulio", x:16, y:9}, {n:70, s:"Yb", nm:"Iterbio", x:17, y:9},
+  {n:71, s:"Lu", nm:"Lutecio", x:18, y:9},
+  {n:72, s:"Hf", nm:"Hafnio", x:4, y:6}, {n:73, s:"Ta", nm:"Tántalo", x:5, y:6},
+  {n:74, s:"W", nm:"Wolframio", x:6, y:6}, {n:75, s:"Re", nm:"Renio", x:7, y:6},
+  {n:76, s:"Os", nm:"Osmio", x:8, y:6}, {n:77, s:"Ir", nm:"Iridio", x:9, y:6},
+  {n:78, s:"Pt", nm:"Platino", x:10, y:6}, {n:79, s:"Au", nm:"Oro", x:11, y:6},
+  {n:80, s:"Hg", nm:"Mercurio", x:12, y:6}, {n:81, s:"Talio", x:13, y:6},
+  {n:82, s:"Pb", nm:"Plomo", x:14, y:6}, {n:83, s:"Bismuto", x:15, y:6},
+  {n:84, s:"Po", nm:"Polonio", x:16, y:6}, {n:85, s:"Astato", x:17, y:6},
+  {n:86, s:"Radón", x:18, y:6},
+  // Fila 7 y Actínidos
+  {n:87, s:"Fr", nm:"Francio", x:1, y:7}, {n:88, s:"Radio", x:2, y:7},
+  {n:89, s:"Ac", nm:"Actinio", x:4, y:10}, {n:90, s:"Th", nm:"Torio", x:5, y:10},
+  {n:91, s:"Pa", nm:"Protactinio", x:6, y:10}, {n:92, s:"U", nm:"Uranio", x:7, y:10},
+  {n:93, s:"Np", nm:"Neptunio", x:8, y:10}, {n:94, s:"Pu", nm:"Plutonio", x:9, y:10},
+  {n:95, s:"Am", nm:"Americio", x:10, y:10}, {n:96, s:"Cm", nm:"Curio", x:11, y:10},
+  {n:97, s:"Bk", nm:"Berkelio", x:12, y:10}, {n:98, s:"Cf", nm:"Californio", x:13, y:10},
+  {n:99, s:"Es", nm:"Einsteinio", x:14, y:10}, {n:100, s:"Fm", nm:"Fermio", x:15, y:10},
+  {n:101, s:"Md", nm:"Mendelevio", x:16, y:10}, {n:102, s:"No", nm:"Nobelio", x:17, y:10},
+  {n:103, s:"Lr", nm:"Lawrencio", x:18, y:10},
+  {n:104, s:"Rf", nm:"Rutherfordio", x:4, y:7}, {n:105, s:"Db", nm:"Dubnio", x:5, y:7},
+  {n:106, s:"Sg", nm:"Seaborgio", x:6, y:7}, {n:107, s:"Bh", nm:"Bohrio", x:7, y:7},
+  {n:108, s:"Hs", nm:"Hassio", x:8, y:7}, {n:109, s:"Mt", nm:"Meitnerio", x:9, y:7},
+  {n:110, s:"Ds", nm:"Darmstadtio", x:10, y:7}, {n:111, s:"Rg", nm:"Roentgenio", x:11, y:7},
+  {n:112, s:"Cn", nm:"Copernicio", x:12, y:7}, {n:113, s:"Nh", nm:"Nihonio", x:13, y:7},
+  {n:114, s:"Fl", nm:"Flerovio", x:14, y:7}, {n:115, s:"Mc", nm:"Moscovio", x:15, y:7},
+  {n:116, s:"Lv", nm:"Livermorio", x:16, y:7}, {n:117, s:"Ts", nm:"Teneso", x:17, y:7},
+  {n:118, s:"Og", nm:"Oganesón", x:18, y:7}
+];
+
+function getCategory(n) {
+  const metalloids = [5, 14, 32, 33, 51, 52, 84];
+  const nonMetals = [1, 2, 6, 7, 8, 9, 10, 15, 16, 17, 18, 34, 35, 36, 53, 54, 85, 86, 117, 118];
+  if (metalloids.includes(n)) return "metalloid";
+  if (nonMetals.includes(n)) return "non-metal";
+  return "metal";
+}
+
+const tabla = document.getElementById("tabla");
+
+elementos.forEach(e => {
+  const cat = getCategory(e.n);
+  const div = document.createElement("div");
+  div.className = `el ${cat}`;
+  div.style.gridColumn = e.x;
+  div.style.gridRow = e.y;
+  div.innerHTML = `
+    <div class="num">${e.n}</div>
+    <div class="sym">${e.s}</div>
+    <div class="name">${e.nm}</div>
+  `;
+  div.onclick = () => abrir(e, cat);
+  tabla.appendChild(div);
+});
+
+function abrir(e, cat) {
+  const modal = document.getElementById("modal");
+  const content = document.getElementById("modal-content");
+  const color = getComputedStyle(document.documentElement).getPropertyValue(`--${cat.replace('-','')}`);
+  
+  content.innerHTML = `
+    <div style="color:${color}; font-weight:bold; letter-spacing:2px; text-transform:uppercase; font-size:0.8rem">${cat.replace('-',' ')}</div>
+    <div class="symbol-big" style="color:${color}">${e.s}</div>
+    <h2>${e.nm}</h2>
+    <div class="data-grid">
+      <div class="data-item"><span>Número Atómico</span>${e.n}</div>
+      <div class="data-item"><span>Masa Estimada</span>${(e.n*2.1).toFixed(2)} u</div>
+      <div class="data-item"><span>Periodo</span>${e.y > 8 ? (e.y === 9 ? 6 : 7) : e.y}</div>
+      <div class="data-item"><span>Estado</span>${e.n === 80 || e.n === 35 ? 'Líquido' : (getCategory(e.n) === 'non-metal' && e.n > 1 ? 'Gas' : 'Sólido')}</div>
+    </div>
+    <button class="close-btn" onclick="cerrar()">CERRAR PANEL</button>
+  `;
+  modal.style.display = "flex";
+}
+
+function cerrar() { document.getElementById("modal").style.display = "none"; }
+</script>
+</body>
+</html>
